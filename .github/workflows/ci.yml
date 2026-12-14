@@ -1,0 +1,87 @@
+name: ResolveAI CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pip check
+
+      - name: Run Ruff lint check
+        run: ruff check .
+
+      - name: Check tracked files for common credential signatures
+        run: |
+          status=0
+          git grep -I -l -E 'AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{25,}|(AKIA|ASIA)[0-9A-Z]{16}|sk-(proj-)?[0-9A-Za-z_-]{24,}' -- ':!.github/workflows/ci.yml' || status=$?
+          test "$status" -eq 1
+
+      - name: Initialize DB and index knowledge base
+        env:
+          RESOLVEAI_LLM_MODE: mock
+          RESOLVEAI_ALLOW_HASH_EMBEDDING_FALLBACK: "true"
+        run: |
+          python -m database.seed
+          python -m rag.ingestion --rebuild
+
+      - name: Run deterministic Pytest suite
+        env:
+          RESOLVEAI_LLM_MODE: mock
+          RESOLVEAI_EMBEDDING_PROVIDER: hash
+        run: python -m pytest -o faulthandler_timeout=45
+
+      - name: Dependency vulnerability audit
+        run: |
+          python -m pip install pip-audit
+          pip-audit
+
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --wait --wait-timeout 120
+      - run: |
+          curl --fail http://127.0.0.1:8000/health
+          curl --fail http://127.0.0.1:8501/_stcore/health
+      - name: Check container users and persisted approval checkpoint
+        run: |
+          docker compose exec -T api sh -ec 'test "$(id -u)" -ne 0'
+          docker compose exec -T ui sh -ec 'test "$(id -u)" -ne 0'
+          api=http://127.0.0.1:8000
+          auth='Authorization: Bearer dev-reviewer-token'
+          ticket=$(curl --fail-with-body -sS -H "$auth" -H 'Content-Type: application/json' \
+            -d '{"employee_code":"EMP002","complaint":"My corporate account is locked."}' "$api/incidents")
+          incident=$(jq -er .incident_id <<<"$ticket")
+          approval=$(jq -er .interrupt.approval_id <<<"$ticket")
+          docker compose restart api
+          docker compose up -d --wait --wait-timeout 120
+          curl --fail-with-body -sS -H "$auth" -H 'Content-Type: application/json' \
+            -d '{"decision":"approved","review_comment":"Synthetic CI approval"}' \
+            "$api/approvals/$approval/decide" | jq -e '.workflow_status == "completed"'
+          curl --fail-with-body -sS -H "$auth" "$api/incidents/$incident" | jq -e '.status == "Resolved"'
+      - if: always()
+        run: docker compose logs

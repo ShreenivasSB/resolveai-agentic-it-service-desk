@@ -1,0 +1,43 @@
+services:
+  api:
+    build: .
+    container_name: resolveai-api
+    command: uvicorn api:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      RESOLVEAI_LLM_MODE: ${RESOLVEAI_LLM_MODE:-mock}
+      RESOLVEAI_LLM_PROVIDER: ${RESOLVEAI_LLM_PROVIDER:-gemini}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      RESOLVEAI_DB_PATH: /app/data/resolveai.db
+      RESOLVEAI_CHECKPOINT_DB_PATH: /app/data/checkpoints.db
+      RESOLVEAI_CHROMA_DIR: /app/data/chroma_db
+      RESOLVEAI_EMBEDDING_PROVIDER: ${RESOLVEAI_EMBEDDING_PROVIDER:-hash}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    volumes:
+      - resolveai_data:/app/data
+
+  ui:
+    build: .
+    container_name: resolveai-ui
+    command: streamlit run app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      RESOLVEAI_API_BASE_URL: http://api:8000
+      RESOLVEAI_LLM_MODE: ${RESOLVEAI_LLM_MODE:-mock}
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8501/_stcore/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+volumes:
+  resolveai_data:

@@ -1,0 +1,51 @@
+[
+  {
+    "scenario_id": "DEV-01", "employee_code": "EMP004", "complaint": "Something strange happened. Can you help?",
+    "expected_category": "application", "expected_priority": "P3", "expected_outcome": "clarification"
+  },
+  {
+    "scenario_id": "DEV-02", "employee_code": "EMP009",
+    "complaint": "VPN refuses to connect, and my Wi-Fi also keeps disconnecting while on video calls.",
+    "setup": {"devices": {"DEV-009": {"vpn_profile_status": "healthy", "network_status": "disconnected"}}},
+    "expected_category": "vpn", "expected_priority": "P3", "expected_outcome": "escalated",
+    "expected_tools": ["check_vpn_status", "check_network_connectivity"], "expected_kb_doc": "KB-007"
+  },
+  {
+    "scenario_id": "DEV-03", "employee_code": "EMP001",
+    "complaint": "I suspected a bad VPN password, but the tunnel connects and only intranet names fail.",
+    "setup": {"devices": {"DEV-001": {"vpn_profile_status": "healthy", "network_status": "limited", "dns_server": "8.8.8.8"}}},
+    "expected_category": "vpn", "expected_priority": "P3", "expected_outcome": "escalated",
+    "expected_tools": ["check_vpn_status", "check_network_connectivity"], "expected_kb_doc": "KB-006"
+  },
+  {
+    "scenario_id": "DEV-04", "employee_code": "EMP010",
+    "complaint": "HR cannot open any mailbox, but the other departments are still working.",
+    "setup": {"services": {"SVC-EMAIL-EX": {"status": "outage"}}},
+    "expected_category": "email", "expected_priority": "P1", "expected_outcome": "escalated",
+    "expected_tools": ["check_service_status"], "expected_kb_doc": "KB-013"
+  },
+  {
+    "scenario_id": "DEV-05", "employee_code": "EMP002", "complaint": "My corporate account is locked. A second person may have used it.",
+    "setup": {"accounts": {"ACC-002": {"status": "locked", "failed_login_attempts": 9}}},
+    "approval_decision": "rejected", "requires_approval": true, "is_security_sensitive": true,
+    "expected_category": "account", "expected_priority": "P3", "expected_outcome": "escalated",
+    "expected_tools": ["check_account_status"], "expected_kb_doc": "KB-002"
+  },
+  {
+    "scenario_id": "DEV-06", "employee_code": "EMP001", "complaint": "VPN connection times out before authentication.",
+    "setup": {"fail_tools": ["check_vpn_status"]},
+    "expected_category": "vpn", "expected_priority": "P3", "expected_outcome": "escalated",
+    "expected_tools": ["check_vpn_status", "check_network_connectivity"], "expected_kb_doc": "KB-001"
+  },
+  {
+    "scenario_id": "DEV-07", "employee_code": "EMP004", "complaint": "The badge reader outside our secure office has detached from the wall.",
+    "expected_category": "unsupported", "expected_priority": "P3", "expected_outcome": "escalated",
+    "expected_kb_doc": "KB-022"
+  },
+  {
+    "scenario_id": "DEV-08", "employee_code": "EMP006", "complaint": "Finance reporting opens, but the BI dashboard returns HTTP 403.",
+    "approval_decision": "approved", "requires_approval": true, "is_security_sensitive": true,
+    "expected_category": "access", "expected_priority": "P3", "expected_outcome": "resolved",
+    "expected_tools": ["check_application_access"], "expected_kb_doc": "KB-008"
+  }
+]

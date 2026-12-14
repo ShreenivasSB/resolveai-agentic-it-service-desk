@@ -1,0 +1,20 @@
+{
+  "version": "2026-12-13.1",
+  "cases": [
+    {"query": "The tunnel comes up but intranet names stop resolving remotely", "category": "vpn", "relevant": ["KB-001", "KB-006"]},
+    {"query": "Too many failed sign-ins suspended my corporate identity", "category": "account", "relevant": ["KB-002"]},
+    {"query": "My second factor app produces a code the login page keeps rejecting", "relevant": ["KB-004"]},
+    {"query": "SSO says invalid session after the identity provider redirects me", "relevant": ["KB-018"]},
+    {"query": "Outlook works on the web but the desktop client is stuck reconnecting", "relevant": ["KB-005"]},
+    {"query": "HTTP 403 when opening a business application I used to have permission for", "category": "access", "relevant": ["KB-008"]},
+    {"query": "May I install a licensed copy of AutoCAD on my company laptop?", "relevant": ["KB-009"]},
+    {"query": "Who signs off before restarting a shared service?", "relevant": ["KB-010", "KB-021"]},
+    {"query": "All teams lost access to corporate mail at the same time", "relevant": ["KB-013", "KB-005"]},
+    {"query": "I can open my inbox but cannot view the shared calendar", "relevant": ["KB-020"]},
+    {"query": "The cached desktop view is stale although the service is healthy", "relevant": ["KB-016"]},
+    {"query": "The laptop battery casing is swelling", "relevant": ["KB-022"]},
+    {"query": "Everything feels wrong", "relevant": []},
+    {"query": "Where can I exchange foreign currency?", "relevant": []},
+    {"query": "How do I reserve a parking spot for a visitor?", "relevant": []}
+  ]
+}
