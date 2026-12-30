@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResolveAI | Service desk</title>
+  <link rel="icon" href="/web/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/web/assets/styles.css">
+  <script type="module" src="/web/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">R</span><span>ResolveAI<small>IT SERVICE DESK</small></span></a>
+      <nav aria-label="Main navigation" id="navigation" hidden>
+        <button data-view="dashboard">Overview</button>
+        <button data-view="incidents">Incidents</button>
+        <button data-view="create">New incident</button>
+        <button data-view="approvals" id="approvals-nav" hidden>Approval centre</button>
+        <button data-view="health">System health</button>
+      </nav>
+      <div class="sidebar-footer">Synthetic enterprise environment<br>All operations are simulated.</div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><span>Operations workspace</span><div class="session"><span id="identity">Disconnected</span><button id="signout" class="secondary" hidden>Disconnect</button></div></header>
+      <main id="content" tabindex="-1">
+        <div id="notice" role="status" aria-live="polite" hidden></div>
+        <section id="login" class="panel login">
+          <p class="eyebrow">SERVICE DESK ACCESS</p>
+          <h1>Connect to ResolveAI</h1>
+          <p>Enter a configured ResolveAI bearer token to access your incidents and permitted actions.</p>
+          <form id="login-form">
+            <label for="token">API bearer token</label>
+            <input id="token" type="password" autocomplete="off" placeholder="Enter your token">
+            <button type="submit">Connect</button>
+          </form>
+          <p class="muted">Local demo tokens and configuration are described in the project README.</p>
+        </section>
+        <section id="view" aria-live="polite" hidden></section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

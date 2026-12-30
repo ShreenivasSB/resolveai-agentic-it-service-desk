@@ -39,7 +39,11 @@ ResolveAI demonstrates incident intake, scoped diagnostic tools, knowledge retri
 
 ```mermaid
 flowchart TD
-    U[Employee / Reviewer via Streamlit or FastAPI] --> API[FastAPI Backend + RBAC & Session Isolation]
+    U[Employee / Reviewer] --> WEB[HTML5 + CSS3 + Vanilla JavaScript]
+    U --> SL[Streamlit UI]
+    WEB -->|Same-origin Fetch + JSON + Bearer| API[FastAPI Backend + RBAC & Session Isolation]
+    SL -->|HTTP + JSON + Bearer| API
+    API -->|Serves HTML and static assets| WEB
     API --> LG[LangGraph StateGraph + SqliteSaver Checkpoints]
     LG --> A1[Agent 1: Triage & Investigation Planning]
     A1 -->|Prompt Injection / Bypass| ESC[Escalate to SecOps + AuditLog]
@@ -108,6 +112,7 @@ flowchart TD
 - **ChromaDB** + **Sentence Transformers** (`all-MiniLM-L6-v2` with deterministic 384-dim offline hash fallback)
 - **SQLite** + **SQLAlchemy 2.x** (WAL mode, 12 models, 50 historical incidents)
 - **FastAPI** + **Uvicorn** + **Streamlit**
+- **HTML5**, **CSS3** (Flexbox and Grid), **vanilla JavaScript ES modules**, Fetch API and JSON REST integration
 - **Pytest**, **Ruff**, **Docker**, **GitHub Actions**, optional **LangSmith**
 
 ---
@@ -139,6 +144,7 @@ ResolveAI/
 ├── evaluation/              # 32 benchmark + 12 held-out scenarios, baseline, metrics, runner
 ├── tests/                   # Deterministic Pytest suite + gated live integration test
 ├── pages/                   # Streamlit multipage UI (Pages 2–5)
+├── frontend/                # Browser UI, stylesheet, API client and DOM helpers
 ├── docs/                    # INTERVIEW_GUIDE.md and IMPLEMENTATION_STATUS.md
 ├── .github/workflows/ci.yml # GitHub Actions lint & test workflow
 ├── api.py                   # FastAPI backend with RBAC, OpenAPI, and session isolation
@@ -171,6 +177,39 @@ Copy-Item .env.example .env
 ```
 
 Open Streamlit at [localhost:8501](http://127.0.0.1:8501) and select **AI Incident Assistant**. Launch the VPN demo to see read-back verification, or launch the account-lock demo and approve or reject it in **Human Approval Centre**. **Agent Observability & Evaluation** shows the resulting trace. On Linux install `requirements.txt`.
+
+### Browser frontend
+
+With the FastAPI process running, open [ResolveAI web](http://127.0.0.1:8000/) in a modern browser. No additional runtime, build step or package installation is required. Enter a configured bearer token from the local demo credentials below. For the simplest demonstration, use the reviewer token, enable historical incidents on the Overview, then create an incident for EMP002 describing a locked corporate account. Open Approval centre to inspect the evidence, target and parameters before choosing a decision. Switch to an employee token by disconnecting and reconnecting.
+
+The UI uses the existing FastAPI endpoints and LangGraph workflow. Tokens are entered at runtime and held in JavaScript memory until disconnect or page reload. `/me` returns the authenticated username and role. Employee analytics, incident lists and details are scoped to that employee. Reviewer/admin approval decisions are validated by the server. All displayed records, service health and remediation actions concern the synthetic enterprise environment.
+
+| Web view | REST integration |
+|---|---|
+| Overview | `GET /analytics`, `GET /incidents` |
+| New incident | `GET /environment` (reviewers), `POST /incidents` |
+| Incident listing | `GET /incidents` with search, status, priority and pagination query parameters |
+| Incident details | `GET /incidents/{id}`, `/workflow`, `/trace`; `POST /incidents/{id}/investigate`, `/clarify` |
+| Approval centre | `GET /approvals`, `POST /approvals/{id}/decide` |
+| System health | `GET /health`, `GET /environment` (reviewers), `GET /evaluation/latest` |
+
+The browser checks HTTP status codes, handles failed requests, uses DOM text nodes to render API values and sends JSON bodies over same-origin requests with an Authorization header. FastAPI performs role, incident-access and approval checks before invoking backend services.
+
+#### Application screenshots
+
+Captured against the local FastAPI server with isolated synthetic data during browser validation.
+
+![Desktop dashboard](docs/frontend-dashboard.png)
+
+![Incident and workflow details](docs/frontend-incident.png)
+
+![Approval centre](docs/frontend-approval.png)
+
+![Mobile overview](docs/frontend-mobile.png)
+
+#### Frontend testing
+
+The existing test suite passed 47 tests before implementation. After adding the frontend contract test, 48 tests passed with one live-LLM integration test deselected. Ruff also passed. Chromium browser tests exercised incident submission, clarification, delayed investigation, rejection, approval, verification, filtering, permission errors, safe rendering and 390px mobile layouts using the real API and isolated SQLite files. See [Frontend test report](FRONTEND_TEST_REPORT.md) for the methods, results and limitations.
 
 For local live evaluation, use an installed model from `ollama list` and configure `RESOLVEAI_LLM_MODE=live` and `RESOLVEAI_LLM_PROVIDER=ollama`. Provider requests can run longer than the offline demo. See the report for bounded evaluation commands and measured failures.
 
@@ -210,6 +249,8 @@ Compose binds both services to loopback and keeps the app database and checkpoin
 ## 10. FastAPI Endpoints (Swagger at `/docs`)
 
 - `GET /health` — Health & active runtime mode (`mock` vs `live`)
+- `GET /` — Browser UI; `/web/assets/` serves its static frontend files
+- `GET /me` — Authenticated user ID and role, without credentials
 - `POST /incidents` — Create incident & optionally launch LangGraph workflow
 - `GET /incidents` — Paginated, filtered, session-isolated ticket listing
 - `GET /incidents/{id}` — Full ticket details, notes, tool logs, approvals
@@ -251,3 +292,4 @@ BM25 is the offline default. Model responses remain subject to scoped diagnostic
 - Optional vector retrieval requires a compatible index and embedding configuration. BM25 avoids both.
 - Document relevance and quote provenance are measured separately. Semantic claim support remains unmeasured.
 - The Windows snapshot was checked against the existing environment. Fresh installation, Linux CI and Docker runtime verification are pending.
+- The web interface targets local demos using configured bearer tokens. Reloading requires reconnection. Workflow requests run synchronously and show a loading message until the backend returns or pauses at a gate. Refresh retrieves persisted status. Large tool and evaluation responses are rendered as expandable JSON. Live LLM browser flows, additional browser engines and production deployment were outside this validation.

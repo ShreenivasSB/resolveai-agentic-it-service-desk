@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, select, update
 from starlette.concurrency import run_in_threadpool
@@ -74,6 +75,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.mount("/web/assets", StaticFiles(directory=BASE_DIR / "frontend"), name="web-assets")
+
+
+@app.get("/", include_in_schema=False)
+def web_frontend():
+    return FileResponse(
+        BASE_DIR / "frontend" / "index.html",
+        headers={
+            "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
 
 # ---------------------------------------------------------------------------
 # Consistent Error Handling & Auth Dependencies
@@ -126,6 +142,12 @@ def _check_incident_access(user: AuthenticatedUser, emp_code: str) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Session isolation violation: you cannot access another employee's incident.",
         )
+
+
+@app.get("/me")
+def get_identity(user: AuthenticatedUser = Depends(get_current_user)) -> dict[str, str]:
+    """Return authenticated identity for UI controls without returning credentials."""
+    return {"user_id": user.user_id, "role": user.role}
 
 
 # ---------------------------------------------------------------------------
@@ -657,18 +679,22 @@ def decide_approval(
 @app.get("/analytics")
 def get_analytics(
     include_historical: bool = True,
-    _user: AuthenticatedUser = Depends(get_current_user),
+    user: AuthenticatedUser = Depends(get_current_user),
 ) -> dict[str, Any]:
     """Return synthetic service desk KPIs and distributions."""
     with db_session() as session:
         stmt = select(Incident)
         if not include_historical:
             stmt = stmt.where(Incident.is_historical.is_(False))
+        if user.role == "employee":
+            stmt = stmt.join(Employee).where(Employee.employee_code == user.user_id)
         incidents = list(session.scalars(stmt).all())
+        pending_stmt = select(func.count(ApprovalRequest.id)).where(
+            ApprovalRequest.status == "pending",
+            ApprovalRequest.incident_id.in_(select(stmt.subquery().c.id)),
+        )
         pending_approvals = (
-            session.scalar(
-                select(func.count(ApprovalRequest.id)).where(ApprovalRequest.status == "pending")
-            )
+            session.scalar(pending_stmt)
             or 0
         )
 
